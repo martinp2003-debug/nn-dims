@@ -15,7 +15,7 @@ test('Home comes first, opens a model in 3D, and stays one click away', async ({
   await expect(page.getByTestId('network3d')).toBeVisible()
   const toggle = page.getByTestId('panel-toggle')
   await expect(page.getByTestId('left-panel')).toBeHidden()
-  await expect(toggle).toHaveText('Layers')
+  await expect(toggle).toHaveAccessibleName('Show the layers')
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   await toggle.click()
   await expect(toggle).toHaveAttribute('aria-expanded', 'true')

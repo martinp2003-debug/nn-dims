@@ -5,7 +5,7 @@ import type { Layout } from '../layout'
 import type { Rect } from '../labels'
 import { cornersOf } from '../stage/camera'
 import type { V3 } from '../stage/scene'
-import { packetTarget, type DemoStop } from './useDemoOverlay'
+import { demoCardTarget, type DemoStop } from './useDemoOverlay'
 
 export const CARD_INSET = 8
 /** Room reserved for the card (px). Depends on the view only, so that the camera does not move from stop to stop. */
@@ -75,7 +75,7 @@ export function useDemoDock({ sceneRef, hostRef, insideBtnRef, resetBtnRef, hasC
   useEffect(() => {
     const s = sceneRef.current
     const tie = tieRef.current
-    const target = docked && demo && demo.phase !== 'backprop' ? packetTarget(layout, demo) : null
+    const target = docked && demo && demo.phase !== 'backprop' ? demoCardTarget(layout, demo) : null
     if (!s || !tie || !target) return
     s.onFrame = () => {
       const card = cardRef.current
@@ -113,7 +113,6 @@ function frameAround(stage: Stage, layout: Layout, card: { l: number; t: number;
   const { camera, controls } = stage
   const loss = layout.loss
   const boxes: [V3, V3][] = [...layout.blocks, ...(loss ? [loss.ghost] : [])].map((b) => [[b.x - b.w / 2, b.y - b.h / 2, b.z - b.d / 2], [b.x + b.w / 2, b.y + b.h / 2, b.z + b.d / 2]])
-  if (loss) boxes.push([[layout.blocks[0].x, loss.returnY, 0], [loss.to, loss.returnY + 0.3, 0]])
   for (const { shell, shiftedTarget, feedback } of layout.transformers.values()) {
     boxes.push([shell.min, shell.max])
     const { x, y, z, w, h, d } = shiftedTarget

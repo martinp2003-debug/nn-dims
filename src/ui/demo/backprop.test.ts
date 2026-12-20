@@ -20,7 +20,7 @@ describe('backprop wave', () => {
     expect(1 + SWELL.trainable).toBeLessThanOrEqual(1.18)
     expect(SWELL.passive).toBeLessThan(SWELL.trainable / 2)
   })
-  it('reaches the output first and the input last', () => {
+  it('reaches the output first and the first layer last', () => {
     const d = sweepMs(10)
     const at = [20, 12, 5, 0].map((x) => arrivalMs(x, 20, 0, d))
     expect(at).toEqual([...at].sort((a, b) => a - b))

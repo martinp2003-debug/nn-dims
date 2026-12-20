@@ -6,10 +6,10 @@ Two screens, in the URL hash (`src/ui/route.ts`): **Home** (`#/`) and the **edit
 
 ```
 ┌─ ⌂ Home / Model name (· edited) · File (import/export) ··· PyTorch|Keras · shortcuts · theme · [Calculate ⌘↵] ─┐
-├─ Summary strip: final shape · trainable params ··· [Memory] ──────────────────────────────────────┤
+├─ Summary strip: final shape · trainable params · [Memory] ──────────────────────────────────────┤
 ├─ Left panel (18rem, can be hidden) ──┬──────────── Results: most of the width ─────────────────────┤
-│ Input (16, 3, 128, 128)            ›  │ [Layers] [3D view] [Table] [colour key] ··· ● out of date        │
-│ [1] Conv2d        (64×128×128)     ›  │ Key idea · one line, opens on the loss                      │
+│ Input (16, 3, 128, 128)            ›  │ [Layers] [3D view] [Table] ··· [Help] [Demo]            │
+│ [1] Conv2d        (64×128×128)     ›  │ Click Loss to open the formula                              │
 │ [2] MaxPool2d     (64×64×64)       ›  │ 3D network, its output compared with the target              │
 │ + Add a layer                         │ or the table: row click → KaTeX explanation                 │
 └───────────────────────────────────────┴─────────────────────────────────────────────────────────────┘
@@ -69,11 +69,10 @@ reveals it. While it is open, the 3D view shows the selected or hovered layer’
   or focus a card for its full description and objective.
 - **Loss** (`loss` in `src/presets/key-ideas.ts`): not a layer, so never drawn as a solid box. After the
   output, a pink link compares it with a dashed ghost: the target, or the other network for a GAN. A click
-  opens the key idea; hovering, or keeping it open, shows the error going back over the network. Networks
-  made by hand have none.
-- **Key idea** (`KeyIdeaBar.tsx`): one line above the results says why the loaded preset matters. It
-  opens on the loss (or the mechanism), explained term by term. Closed by default.
-- **Colour key** (`ColorKey.tsx`): the palette button beside the tabs lists the colour code.
+  opens the formula term by term. In Forward, the active block briefly swells and stays highlighted
+  until the next step. In Backprop, blocks swell in sequence from the output to the first layer.
+- **View help** (`ColorKey.tsx`): the help button opens the colour legend and gives access to the
+  preset’s loss or mechanism formula from either results tab.
 - **Results tab:** the 3D view comes first and is the default; the last tab chosen is remembered
   (`nn-dims:tab`). Playwright specs start as a returning visitor on the Table tab (`playwright.config.ts`
   `storageState`); `tests/e2e/first-visit.spec.ts` covers a newcomer.
@@ -174,5 +173,5 @@ GRU, attention, FFN, Transformer encoder/decoder, full Transformer, Embedding). 
 - **Visuals** (`VisualView.tsx`, `visuals/`): `image`, `maps`, `vector`, `vectors`, `probs`, `tokens`, `attention`; `overlay` (boxes, lattice, masks, edge sketches on a picture); `compare` (before → after, or real vs fake); `strip` (2 to 5 stages); `latent` (Gaussian cloud, or codebook); `flow` (residual, branches, skips, bidirectional, generation). They are data only: annotation colours are names (`Tone`), mapped by `MARKS` in `palette.ts`. `Thumb.tsx` draws each one small, for the "before".
 - **Player** (`DemoPlayer.tsx`): a strip under the results with the phase, one dot per stop and two lines of text. ← → step, Esc closes. Keep step texts within about 230 characters, so that they fit.
 - **3D view:** the picture is in a card docked in the top right corner (`DemoCard.tsx`), tied to its block by a dashed line. `frameAround()` in `useDemoOverlay.ts` frames the network in the space left, with a view offset, so no block is under the card. Its header folds it. On the **Table**, the same picture is in the player.
-- **Backprop:** a pink wave goes from the loss to the input at constant speed; each block it reaches swells and springs back (`src/ui/demo/backprop.ts`, pure; `setPulses()` in `stage.ts`), clearly when it has weights to update, barely otherwise. Clicking Backprop again replays it. With `prefers-reduced-motion`, nothing moves: the blocks that learn are pink.
+- **Backprop:** a pink wave goes from the loss to the first layer at constant speed; each block it reaches swells and springs back (`src/ui/demo/backprop.ts`, pure; `setPulses()` in `stage.ts`), clearly when it has weights to update, barely otherwise. Clicking Backprop again replays it. With `prefers-reduced-motion`, nothing moves: the blocks that learn are pink.
 - **Tests:** `examples.test.ts` (ids, order, lengths; every visual is deterministic, finite, and its references exist), `frames.test.ts`, `backprop.test.ts`, `tests/e2e/example.spec.ts`.

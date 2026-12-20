@@ -7,23 +7,18 @@ async function load(page: Page, preset: string) {
 const chip = (page: Page, id: string, type: string) =>
   page.getByTestId(`result-row-${id}`).getByText(type, { exact: true }).evaluate((e) => getComputedStyle(e).backgroundColor)
 
-test('YOLOv1 states its key idea, and opens its loss term by term only on demand', async ({ page }) => {
+test('YOLOv1 explains its loss on demand from view help', async ({ page }) => {
   await page.goto('/#/model')
   await load(page, 'yolov1')
-  const bar = page.getByTestId('key-idea')
-  await expect(bar).toContainText('single loss trains boxes, confidence and classes together')
-  await expect(page.getByTestId('key-idea-details')).toBeHidden()
-  await bar.locator('summary').click()
-  await expect(page.getByTestId('key-idea-details')).toBeVisible()
-  await expect(bar.locator('.katex')).toHaveCount(6)
-  await expect(bar.locator('.katex-error')).toHaveCount(0)
-
-  // Another model starts closed again; an emptied network has no key idea.
-  await load(page, 'resnet50')
-  await expect(page.getByTestId('key-idea-details')).toBeHidden()
-  await page.getByTestId('panel-toggle').click()
-  await page.getByTestId('clear-layers').click()
-  await expect(bar).toHaveCount(0)
+  const formula = page.getByTestId('model-formula')
+  await expect(formula).toBeHidden()
+  await page.getByTestId('color-key-button').click()
+  await page.getByRole('button', { name: 'Training loss' }).click()
+  await expect(formula).toContainText('single loss trains boxes, confidence and classes together')
+  await expect(formula.locator('.katex')).toHaveCount(6)
+  await expect(formula.locator('.katex-error')).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(formula).toBeHidden()
 })
 
 test('a plain layer, an openable block and the key block have three different colours', async ({ page }) => {

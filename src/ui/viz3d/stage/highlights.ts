@@ -5,6 +5,7 @@ import { THEMES, type Solid, type StageItem, type ThemeName } from './scene'
 export interface Pulse {
   scale: number
   tint: number
+  emphasizeLabel?: boolean
   color: string
 }
 
@@ -22,9 +23,16 @@ export function scaleSolid({ mesh, outline, extra }: Solid, scale: number): void
 /** Runs after highlightItems, which resets the colours. Items without a pulse go back to rest. */
 export function pulseItems(items: StageItem[], pulses: ReadonlyMap<string, Pulse>): void {
   for (const it of items) {
-    const p = it.fallbackPick ? undefined : pulses.get(it.key)
+    const p = it.fallbackPick ? undefined : pulses.get(it.pulseKey ?? it.key) ?? pulses.get(it.key)
     const color = p && new THREE.Color(p.color)
     const scale = p?.scale ?? 1
+    if (it.label) {
+      it.label.toggleAttribute('data-demo-active', !!p?.emphasizeLabel)
+      if (p?.emphasizeLabel) {
+        it.label.style.color = p.color
+        it.label.style.fontWeight = '700'
+      }
+    }
     it.onPulseScale?.(scale)
     for (const s of it.solids) {
       scaleSolid(s, scale)
