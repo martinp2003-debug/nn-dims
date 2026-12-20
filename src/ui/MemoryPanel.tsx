@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { Popover } from '@base-ui/react/popover'
 import {
   BYTES_PER_ELEMENT, DTYPES, DTYPE_LABEL, estimateMemory, toMB, toMiB,
@@ -60,9 +61,9 @@ export function MemoryPanel({ result, dtype, onDtype }: Props) {
 
   return (
     <Popover.Root>
-      <Popover.Trigger className="btn ml-auto" data-testid="summary-memory-wrap">Memory</Popover.Trigger>
+      <Popover.Trigger className="btn-ghost gap-1 px-2" data-testid="summary-memory-wrap">Memory <ChevronDown className="size-3" aria-hidden /></Popover.Trigger>
       <Popover.Portal>
-        <Popover.Positioner align="end" sideOffset={6} className="z-50">
+        <Popover.Positioner align="start" sideOffset={6} className="z-50">
           <Popover.Popup
             className="sketch-pop max-h-(--available-height) w-[28rem] max-w-[calc(100vw-2rem)] space-y-3 overflow-y-auto bg-popover p-3 text-popover-foreground"
             data-testid="memory-popover"

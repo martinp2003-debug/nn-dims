@@ -149,9 +149,7 @@ describe('loss link', () => {
     expect(l.loss!.from).toBeCloseTo(x + w / 2)
     expect(l.loss!.to).toBeGreaterThan(l.loss!.from)
     expect(l.max[0]).toBeCloseTo(l.loss!.ghost.x + w / 2)
-    // The error travels back over every block.
-    for (const b of l.blocks) expect(l.loss!.returnY).toBeGreaterThan(b.h)
-    expect(l.max[1]).toBe(l.loss!.returnY)
+    expect(l.max[1]).toBe(Math.max(h, ...l.blocks.map((b) => b.y + b.h / 2)))
   })
   it('is absent without a known loss, without layers and after an error', () => {
     expect(computeLayout(runArchitecture(referenceCnn)).loss).toBeNull()

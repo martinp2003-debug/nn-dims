@@ -55,7 +55,6 @@ export interface LossLink {
   from: number
   to: number
   /** Height at which the error travels back, over every block. */
-  returnY: number
 }
 
 export const INPUT_ID = '__input__'
@@ -202,11 +201,11 @@ export function computeLayout(result: RunResult, lossInfo?: Loss, layers?: reado
     const from = last.x + last.w / 2
     // Long networks are seen from afar: the link grows with them, within reason.
     const to = from + Math.max(transformers.size ? 3.2 : 2.4, Math.min(7, (max[0] - min[0]) * 0.12))
-    loss = { info: lossInfo, ghost: { x: to + w / 2, y, z: last.z, w, h, d }, outputY: last.y, from, to, returnY: max[1] + 0.7 }
+    loss = { info: lossInfo, ghost: { x: to + w / 2, y, z: last.z, w, h, d }, outputY: last.y, from, to }
     max[0] = Math.max(max[0], to + w)
     max[2] = Math.max(max[2], last.z + d / 2)
     min[2] = Math.min(min[2], last.z - d / 2)
-    max[1] = loss.returnY
+    max[1] = Math.max(max[1], h)
   }
   return { blocks, sourceInput, transformers, truncated, loss, min, max }
 }

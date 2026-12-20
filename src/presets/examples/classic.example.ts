@@ -142,7 +142,7 @@ export const examples: WorkedExample[] = [
     training: {
       text: `The right answer is “3”. The network gave it ${pct(LENET_PROBS[3])}, so the loss is −ln ${LENET_PROBS[3].toFixed(2)} = ${(-Math.log(LENET_PROBS[3])).toFixed(2)}. It is 0 at 100%, and grows fast as the “3” gets less.`,
       visual: () => probsVisual(LENET_PROBS, '3', 'prediction, and the right answer'),
-      backprop: 'The error goes back from the output layer to the digit. The three dense layers hold 59,134 of the 61,706 weights. The chain rule gives each weight its own gradient. Tanh scales the gradient by 1 − tanh², and pooling spreads it equally over each 2×2 square.',
+      backprop: 'Gradients flow from the output layer back to the first convolution. The three dense layers hold 59,134 of the 61,706 weights. The chain rule gives each weight its own gradient. Tanh scales the gradient by 1 − tanh², and pooling spreads it equally over each 2×2 square.',
     },
     output: 'For each of the 16 digits, 10 class scores (logits), turned into probabilities by softmax at inference. The handwritten 3 gets its highest score on “3”, with “5” and “8” as distant second choices.',
   },

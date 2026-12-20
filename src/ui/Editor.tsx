@@ -13,7 +13,7 @@ import { draftKey, listErrors, type Action, type State } from '@/ui/draft'
 import { useLayerListFocus } from '@/ui/layer-list/useLayerListFocus'
 import type { Theme } from '@/ui/theme'
 import { Intro } from '@/ui/Intro'
-import { KeyIdeaBar } from '@/ui/KeyIdeaBar'
+import { ModelFormulaDialog } from '@/ui/ModelFormulaDialog'
 import { ColorKey } from '@/ui/ColorKey'
 import { NO_KEY_BLOCKS } from '@/ui/palette'
 import { readPanel, readTab, writePanel, writeTab, type ResultsTab } from '@/ui/preferences'
@@ -42,8 +42,8 @@ export function Editor({ state, dispatch, theme, onToggleTheme, onHome, initialO
   const [openId, setOpenId] = useState(initialOpenId)
   const [panel, setPanelState] = useState(() => state.draft.layers.length === 0 || readPanel())
   const setPanel = (shown: boolean) => { setPanelState(shown); writePanel(shown) }
-  const [ideaOpen, setIdeaOpen] = useState(false)
-  const openLoss = useCallback(() => setIdeaOpen(true), [])
+  const [formulaOpen, setFormulaOpen] = useState(false)
+  const openFormula = useCallback(() => setFormulaOpen(true), [])
   const layerActions = useLayerListFocus(state.draft.layers, dispatch, setOpenId)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [tab, setTabState] = useState<ResultsTab>(readTab)
@@ -89,6 +89,7 @@ export function Editor({ state, dispatch, theme, onToggleTheme, onHome, initialO
   const example = useMemo(() => findExample(state.committed?.arch), [state.committed?.arch])
 
   const model = presetInfo(state.draft.name)
+  const formulaModel = state.draft.layers.length > 0 ? model : undefined
   const keyBlocks = model?.idea.blocks ?? NO_KEY_BLOCKS
 
   const fieldErrors = useMemo(() => listErrors(state.draft, state.errors), [state.draft, state.errors])
@@ -180,17 +181,16 @@ export function Editor({ state, dispatch, theme, onToggleTheme, onHome, initialO
           </aside>
           <main className="flex min-h-0 min-w-0 flex-col">
             <Tabs value={tab} onValueChange={(v) => setTab(v === 'table' ? 'table' : '3d')} className="min-h-0 flex-1 gap-0">
-              <div className="flex items-center gap-3 px-3 py-2">
-                <button type="button" className={panel ? "btn-ghost -mr-1 size-7" : "btn h-8 gap-1.5 px-2.5"} aria-expanded={panel} aria-controls="layer-panel" aria-label={panel ? 'Hide the layers' : 'Show the layers'} title={panel ? 'Hide the layers' : 'Show the layers'} data-testid="panel-toggle" onClick={() => setPanel(!panel)}>
+              <div className="flex flex-wrap items-center gap-2 px-3 py-2">
+                <button type="button" className="btn-ghost size-8" aria-expanded={panel} aria-controls="layer-panel" aria-label={panel ? 'Hide the layers' : 'Show the layers'} title={panel ? 'Hide the layers' : 'Show the layers'} data-testid="panel-toggle" onClick={() => setPanel(!panel)}>
                   <PanelLeft className="size-4" aria-hidden />
-                  {!panel && <span>Layers</span>}
                 </button>
                 <TabsList className="h-8 w-fit">
                   <TabsTrigger value="3d" data-testid="tab-3d" className="px-3 font-hand text-[15px] font-normal">3D view</TabsTrigger>
                   <TabsTrigger value="table" data-testid="tab-table" className="px-3 font-hand text-[15px] font-normal">Table</TabsTrigger>
                 </TabsList>
-                <ColorKey />
                 <div className="flex-1" />
+                <ColorKey onOpenFormula={formulaModel ? openFormula : undefined} variant={formulaModel?.idea.formula} />
                 {example && (
                   <button type="button" className="btn" aria-pressed={exampleOpen} onClick={() => { if (!exampleOpen) setTabState('3d'); setExampleOpen((v) => !v) }} data-testid="example-button" title="Play a concrete input through this network">
                     ▶ Demo
@@ -208,7 +208,6 @@ export function Editor({ state, dispatch, theme, onToggleTheme, onHome, initialO
                 )}
               </div>
               <Intro />
-              {model && state.draft.layers.length > 0 && <KeyIdeaBar model={model} open={ideaOpen} onOpenChange={setIdeaOpen} />}
               <TabsContent value="table" className="results-panel min-h-0 overflow-x-hidden overflow-y-auto" data-testid="results-panel">
                 <ResultsTable result={result} previous={state.committed?.previous} otherFramework={state.committed?.otherFramework} pendingLayers={dirty ? state.draft.layers.length : 0} dtype={state.dtype} keyBlocks={keyBlocks} moreColumns={moreColumns} selectedId={selectedId} onSelect={setSelectedId} onOpenInside={setInsideId} />
               </TabsContent>
@@ -220,7 +219,7 @@ export function Editor({ state, dispatch, theme, onToggleTheme, onHome, initialO
                 )}
                 {result && (
                   <Suspense fallback={<p className="p-4 text-muted-foreground">Loading 3D view…</p>}>
-                    <Network3D compactLabels={panel} result={result} layers={state.committed?.arch.layers} theme={theme} keyBlocks={keyBlocks} loss={model?.idea.loss} onOpenLoss={openLoss} lossOpen={ideaOpen} demo={exampleOpen ? demo : null} cardOpen={cardOpen} renderCard={(room) => demo && <DemoCard demo={demo} result={result} theme={theme} keyBlocks={keyBlocks} open={cardOpen} onOpenChange={setCardOpen} room={room} />} selectedId={selectedId} onSelect={setSelectedId} onOpenInside={setInsideId} />
+                    <Network3D compactLabels={panel} result={result} layers={state.committed?.arch.layers} theme={theme} keyBlocks={keyBlocks} loss={model?.idea.loss} onOpenLoss={openFormula} lossOpen={formulaOpen} demo={exampleOpen ? demo : null} cardOpen={cardOpen} renderCard={(room) => demo && <DemoCard demo={demo} result={result} theme={theme} keyBlocks={keyBlocks} open={cardOpen} onOpenChange={setCardOpen} room={room} />} selectedId={selectedId} onSelect={setSelectedId} onOpenInside={setInsideId} />
                   </Suspense>
                 )}
               </TabsContent>
@@ -235,6 +234,7 @@ export function Editor({ state, dispatch, theme, onToggleTheme, onHome, initialO
             {notice}
           </div>
         )}
+        {formulaModel && <ModelFormulaDialog model={formulaModel} open={formulaOpen} onOpenChange={setFormulaOpen} />}
         <InsideView layer={insideLayer} dtype={state.dtype} theme={theme} onClose={() => setInsideId(null)} />
         <ImportJsonDialog open={dialog === 'json'} onOpenChange={(o) => setDialog(o ? 'json' : null)} onApply={(d) => { setSkipped([]); dispatch({ type: 'load', draft: d, calculate: true }); flash('Architecture imported') }} />
         <ImportPyTorchDialog

@@ -93,8 +93,7 @@ export function buildNetwork(layout: Layout, theme: 'light' | 'dark', keyBlocks:
     }]
   })
   const itemByKey = new Map(items.map((item) => [item.key, item]))
-  const loss = layout.loss && buildLoss(group, layout.loss, layout.blocks[0].x, layout.transformers, theme, lossHandlers)
-  if (loss) items.push(...loss.items)
+  if (layout.loss) items.push(...buildLoss(group, layout.loss, theme, lossHandlers))
   // Unannotated transitions keep the ground arrow.
   const arrows: number[] = []
   for (let i = 1; i < layout.blocks.length; i++) {
@@ -112,7 +111,7 @@ export function buildNetwork(layout: Layout, theme: 'light' | 'dark', keyBlocks:
   }
   if (arrows.length) group.add(new THREE.LineSegments(lineGeometry(arrows), new THREE.LineBasicMaterial({ color: t.stroke })))
   return {
-    group, items, showReturn: loss?.showReturn,
+    group, items,
     setTransformerTraining: (training: boolean) => {
       for (const rendered of feedback.values()) rendered.setTraining(training)
     },

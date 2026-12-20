@@ -26,9 +26,9 @@ export interface Network3DProps {
   /** Adds the loss after the output: what it is compared with, and how. */
   loss?: Loss
   onOpenLoss?: () => void
-  /** The loss is being explained: keep the error visible on its way back. */
+  /** The loss is being explained: show the Transformer training inputs. */
   lossOpen?: boolean
-  /** Worked demo: the input travels as a glowing packet, then the error sweeps back over the blocks. */
+  /** Worked demo: the current operation is highlighted, then blocks pulse from output to input. */
   demo?: DemoStop | null
   /** Card docked in the top right corner, given the room it may take. The network is framed around it. */
   renderCard?: (room: { width: number; height: number }) => ReactNode
@@ -82,7 +82,6 @@ export default function Network3D({ result, layers, compactLabels = false, theme
   // button, so the pointer can travel to it without a click. It never touches `selectedId` (the table).
   const [lossHovered, setLossHovered] = useState(false)
   const training = !!demo && demo.phase !== 'forward'
-  const showReturn = useRef<((visible: boolean) => void) | undefined>(undefined)
   const setTransformerTraining = useRef<((training: boolean) => void) | undefined>(undefined)
   const [lastHoveredId, setLastHoveredId] = useState<string | null>(null)
   const stickyId = lastHoveredId && hasInside.has(lastHoveredId) ? lastHoveredId : null // gone after a Calculate
@@ -113,12 +112,11 @@ export default function Network3D({ result, layers, compactLabels = false, theme
   useEffect(() => {
     const s = sceneRef.current
     if (!s) return
-    const { group, items, showReturn: show, setTransformerTraining: setTraining, emphasizeFeedback } = buildNetwork(layout, theme, keyBlocks,
+    const { group, items, setTransformerTraining: setTraining, emphasizeFeedback } = buildNetwork(layout, theme, keyBlocks,
       { onOpen: () => onOpenLoss?.(), onHover: setLossHovered },
       { onSelect: (id) => s.onSelect(id), onOpen: (id) => s.onOpen(id), onHover: (id) => s.setHover(id) }, hasInside,
     )
     s.onHighlight = (selected, _theme, hovered) => emphasizeFeedback(selected, hovered)
-    showReturn.current = show
     setTransformerTraining.current = setTraining
     s.setSelected(selectedId)
     // Extend below the ground: room for the (possibly staggered) labels.
@@ -133,12 +131,9 @@ export default function Network3D({ result, layers, compactLabels = false, theme
     // eslint-disable-next-line react-hooks/exhaustive-deps -- selectedId handled by the effect below
   }, [layout, theme, hasCard, keyBlocks, onOpenLoss, hasInside])
 
-  // Runs after a rebuild too: the new scene starts with the return path hidden.
   useEffect(() => {
-    const returning = !!lossOpen || lossHovered || training
-    showReturn.current?.(returning)
     // The worked forward example supplies the correct prefix before it explains training loss.
-    setTransformerTraining.current?.(returning || (!!demo && demo.anchor !== undefined))
+    setTransformerTraining.current?.(!!lossOpen || lossHovered || training || (!!demo && demo.anchor !== undefined))
     sceneRef.current?.requestRender()
   }, [lossOpen, lossHovered, training, demo, layout, theme, hasCard, keyBlocks, onOpenLoss])
 

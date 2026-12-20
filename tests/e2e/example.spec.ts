@@ -15,8 +15,11 @@ test('the demo plays a cat photo through the reference CNN, layer by layer', asy
   await expect(player).toContainText('Is it a cat?')
   await page.getByTestId('demo-play').click() // pause
   await expect(page.getByTestId('demo-shape')).toHaveText('(16, 3, 128, 128)')
+  const active = page.getByTestId('network3d').locator('[data-demo-active]')
+  await expect(active).toHaveAttribute('data-testid', 'label3d-__input__')
   await page.getByTestId('demo-next').click()
   await expect(page.getByTestId('demo-shape')).toHaveText('(16, 64, 128, 128)')
+  await expect(active).toHaveAttribute('data-testid', 'label3d-c1')
   // The demo opens on the 3D view: the picture is in a card docked in its corner, the panel keeps only the text.
   await expect(page.getByTestId('network3d')).toBeVisible()
   await expect(page.getByTestId('demo-frame').locator('canvas')).toHaveCount(0)
@@ -69,7 +72,6 @@ test('after the output come the loss and the backprop, and the card never covers
   const player = page.getByTestId('demo-player')
   await page.getByTestId('demo-phase-loss').click()
   await expect(player).toHaveAttribute('data-phase', 'loss')
-  await expect(page.getByTestId('loss-return')).toHaveText('gradients flow backward')
   await page.getByTestId('demo-next').click()
   await expect(player).toHaveAttribute('data-phase', 'backprop')
   await expect(page.getByTestId('demo-gradient')).toBeVisible()
@@ -79,9 +81,9 @@ test('after the output come the loss and the backprop, and the card never covers
     const b = await label.boundingBox()
     if (b) expect(b.x < card.x + card.width && b.x + b.width > card.x && b.y < card.y + card.height && b.y + b.height > card.y).toBe(false)
   }
-  // Back to the forward pass: the return path goes away.
+  // The demo can return to the forward pass.
   await page.getByTestId('demo-phase-forward').click()
-  await expect(page.getByTestId('loss-return')).toHaveText('')
+  await expect(player).toHaveAttribute('data-phase', 'forward')
 })
 
 test('dense demos keep labels clear of one another and the card at 1100×700', async ({ page }) => {
@@ -100,7 +102,7 @@ test('dense demos keep labels clear of one another and the card at 1100×700', a
         await expect(page.getByTestId('label3d-target')).toBeVisible({ timeout: 500 })
         const collisions = await network.evaluate((root) => {
           const card = root.querySelector('[data-testid="demo-card"]')!.getBoundingClientRect()
-          const labels = [...root.querySelectorAll('[data-testid^="label3d-"], [data-testid="loss-return"]')]
+          const labels = [...root.querySelectorAll('[data-testid^="label3d-"]')]
             .filter((node) => getComputedStyle(node).visibility === 'visible')
             .map((node) => ({ id: node.getAttribute('data-testid'), box: node.getBoundingClientRect() }))
           const overlap = (a: DOMRect, b: DOMRect) =>

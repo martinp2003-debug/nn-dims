@@ -1,6 +1,5 @@
 import { type Layout, type Block, INPUT_ID, LOSS_ID } from '../layout'
-import * as THREE from 'three'
-import { type RefObject, useEffect, useRef } from 'react'
+import { type RefObject, useEffect } from 'react'
 import type { Stage } from '../stage'
 import type { DemoFrame } from '../../demo/frames'
 import type { Pulse } from '../stage/highlights'
@@ -15,21 +14,19 @@ export interface DemoStop {
   context?: DemoFrame['context']
   /** Layer being traversed; null = the input. */
   layerId: string | null
-  /** Sub-step inside the block (e.g. LSTM layer 0 then layer 1): the packet moves along the block. */
+  /** Sub-step inside the block (e.g. LSTM layer 0 then layer 1): the card points to the relevant part. */
   partIndex: number
   partCount: number
 }
 
 const PINK = ROLES.loss.color
-const PACKET_MS = 650
-const TAIL = 5
 const NO_PULSE: ReadonlyMap<string, Pulse> = new Map()
 
 const reducedMotion = (): boolean => matchMedia('(prefers-reduced-motion: reduce)').matches
 const top = (b: Block): number => b.y + b.h / 2
 
-/** Where the packet rests. The card points at it. */
-export function packetTarget(layout: Layout, demo: DemoStop): V3 | null {
+/** Where the card points in the network. */
+export function demoCardTarget(layout: Layout, demo: DemoStop): V3 | null {
   if (demo.phase !== 'forward') {
     const l = layout.loss
     if (l) return [(l.from + l.to) / 2, ((l.outputY ?? l.ghost.y) + l.ghost.y) / 2, l.ghost.z]
@@ -51,113 +48,35 @@ export function packetTarget(layout: Layout, demo: DemoStop): V3 | null {
     : [b.x, top(b) + 0.22, b.z]
 }
 
-/** A glowing ball and the tail it leaves when it sweeps back. */
-class Packet {
-  readonly group = new THREE.Group()
-  readonly pos = new THREE.Vector3()
-  raf = 0
-  private readonly ball: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>
-  private readonly halo: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>
-  private readonly tail: THREE.Mesh<THREE.SphereGeometry, THREE.MeshBasicMaterial>[]
-
-  constructor(r: number, start: V3) {
-    const sphere = new THREE.SphereGeometry(r, 20, 14)
-    const glow = (opacity: number) => new THREE.MeshBasicMaterial({ transparent: true, opacity, depthWrite: false })
-    this.ball = new THREE.Mesh(sphere, new THREE.MeshBasicMaterial())
-    this.halo = new THREE.Mesh(sphere, glow(0.22))
-    this.tail = Array.from({ length: TAIL }, (_, i) => new THREE.Mesh(sphere, glow(0.5 * (1 - i / TAIL))))
-    for (const m of [this.ball, this.halo, ...this.tail]) m.renderOrder = 10
-    this.group.add(this.ball, this.halo, ...this.tail)
-    this.pos.set(...start)
-  }
-
-  color(c: string): void {
-    for (const m of [this.ball, this.halo, ...this.tail]) m.material.color.set(c)
-  }
-
-  place(p: THREE.Vector3, swell: number, trail: THREE.Vector3[] = []): void {
-    this.pos.copy(p)
-    this.ball.position.copy(p)
-    this.halo.position.copy(p)
-    this.halo.scale.setScalar(2 + swell)
-    this.tail.forEach((m, i) => {
-      m.visible = i < trail.length
-      if (trail[i]) m.position.copy(trail[i])
-      m.scale.setScalar(0.85 - (0.6 * i) / TAIL)
-    })
-  }
-
-  dispose(scene: THREE.Scene): void {
-    cancelAnimationFrame(this.raf)
-    scene.remove(this.group)
-    this.ball.geometry.dispose()
-    for (const m of [this.ball, this.halo, ...this.tail]) m.material.dispose()
-  }
-}
-
-/** Path of the gradient: from the loss to the input, just over the blocks. */
-function returnPath(layout: Layout): { from: number; to: number; at: (x: number) => THREE.Vector3 } {
-  const blocks = [...layout.blocks].sort((a, b) => a.x - b.x)
-  const last = blocks[blocks.length - 1]
-  const from = layout.loss ? (layout.loss.from + layout.loss.to) / 2 : last.x + last.w / 2
-  return {
-    from,
-    to: blocks[0].x,
-    at: (x) => {
-      const i = blocks.findIndex((b) => b.x >= x)
-      const b = i < 0 ? last : blocks[i]
-      const a = i > 0 ? blocks[i - 1] : b
-      const k = b.x > a.x && x < b.x ? (x - a.x) / (b.x - a.x) : 1
-      return new THREE.Vector3(x, top(a) + (top(b) - top(a)) * k + (x >= last.x && !layout.loss ? 0.08 : 0.3), a.z + (b.z - a.z) * k)
-    },
-  }
-}
-
-/** Demo: a packet travels to the current block, then the error sweeps back and each block reacts to it. */
+/** Forward highlights the current operation, then backprop pulses blocks in reverse order. */
 export function useDemoOverlay(sceneRef: RefObject<Stage | null>, layout: Layout, demo: DemoStop | null | undefined, theme: 'light' | 'dark'): void {
-  const packetRef = useRef<Packet | null>(null)
   useEffect(() => {
     const s = sceneRef.current
     if (!s || !demo) return
-    const target = packetTarget(layout, demo)
-    if (!target) {
-      if (packetRef.current) packetRef.current.group.visible = false
-      s.requestRender()
-      return
-    }
     const still = reducedMotion()
-    let o = packetRef.current
-    if (!o) {
-      const r = Math.max(0.18, Math.min(0.45, (layout.max[0] - layout.min[0]) * 0.012))
-      o = packetRef.current = new Packet(r, [layout.blocks[0].x - 1, 0.3, 0])
-      s.scene.add(o.group)
-    }
-    const packet = o
-    packet.group.visible = true
-    packet.color(demo.phase === 'forward' ? THEMES[theme].accent : PINK)
+    let raf = 0
     const t0 = performance.now()
     const animate = (step: (ms: number) => boolean) => {
       const tick = () => {
         const more = step(performance.now() - t0)
-        s.requestRender()
-        if (more) packet.raf = requestAnimationFrame(tick)
+        if (more) raf = requestAnimationFrame(tick)
       }
       tick()
     }
 
     if (demo.phase === 'backprop') {
-      const { from, to, at } = returnPath(layout)
+      const blocks = layout.blocks.filter((block) => block.id !== INPUT_ID)
+      const first = blocks[0]
+      if (!first) return
+      const last = blocks[blocks.length - 1]
+      const from = layout.loss ? (layout.loss.from + layout.loss.to) / 2 : last.x + last.w / 2
       if (still) {
         // No movement: the blocks whose weights change are simply pink.
-        packet.place(at(to), 0)
-        s.setPulses(new Map(layout.blocks.map((b) => [b.id, { scale: 1, tint: b.params > 0 ? 0.55 : 0.12, color: PINK }])))
+        s.setPulses(new Map(blocks.map((b) => [b.id, { scale: 1, tint: b.params > 0 ? 0.55 : 0.12, color: PINK }])))
       } else {
-        const duration = sweepMs(layout.blocks.length)
-        const arrivals = layout.blocks.map((b) => ({ b, ms: arrivalMs(b.x, from, to, duration) }))
+        const duration = blocks.length === 1 ? 0 : sweepMs(blocks.length)
+        const arrivals = blocks.map((b) => ({ b, ms: arrivalMs(b.x, from, first.x, duration) }))
         animate((ms) => {
-          const xAt = (t: number) => from + (to - from) * Math.max(0, Math.min(1, t / duration))
-          const trail = ms < duration ? Array.from({ length: TAIL }, (_, i) => at(xAt(ms - 55 * (i + 1)))) : []
-          packet.place(at(xAt(ms)), 0.5 + 0.5 * Math.sin(ms / 90), trail)
           const pulses = new Map<string, Pulse>()
           for (const { b, ms: arrival } of arrivals) {
             const age = ms - arrival
@@ -169,36 +88,26 @@ export function useDemoOverlay(sceneRef: RefObject<Stage | null>, layout: Layout
           return ms < duration + BUMP_MS
         })
       }
-    } else {
-      const from = packet.pos.clone()
-      const end = new THREE.Vector3(...target)
+    } else if (!demo.context) {
+      const id = demo.layerId ?? INPUT_ID
+      const loss = demo.phase === 'loss'
+      const blockKey = demo.anchor && layout.transformers.has(id) ? `${id}:${demo.anchor}` : id
+      const lossKey = layout.loss ? LOSS_ID : layout.blocks[layout.blocks.length - 1].id
+      const key = loss ? lossKey : blockKey
+      const color = loss ? PINK : THEMES[theme].accent
       animate((ms) => {
-        const k = still ? 1 : Math.min(1, ms / PACKET_MS)
-        const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2
-        const p = from.clone().lerp(end, e)
-        p.y += Math.sin(Math.PI * e) * Math.min(1.2, from.distanceTo(end) * 0.25) // a little hop
-        packet.place(p, 0.5 * Math.sin(Math.PI * e))
-        if (demo.phase !== 'loss') return k < 1
-        // The comparison itself reacts once the output reaches it, and stays pink.
-        const hit = still ? BUMP_MS : ms - PACKET_MS
-        s.setPulses(new Map([[LOSS_ID, { scale: 1 + SWELL.trainable * spring(hit), tint: hit > 0 ? 0.6 : 0, color: PINK }]]))
-        return hit < BUMP_MS
+        s.setPulses(new Map([[key, {
+          scale: 1 + (still ? 0 : 0.1 * spring(ms)),
+          tint: 0.35,
+          color,
+          emphasizeLabel: true,
+        }]]))
+        return !still && ms < BUMP_MS
       })
     }
     return () => {
-      cancelAnimationFrame(packet.raf)
+      cancelAnimationFrame(raf)
       s.setPulses(NO_PULSE)
     }
   }, [sceneRef, demo, layout, theme])
-
-  const on = !!demo
-  useEffect(() => {
-    if (!on) return
-    const s = sceneRef.current
-    return () => {
-      if (s) packetRef.current?.dispose(s.scene)
-      packetRef.current = null
-      s?.requestRender()
-    }
-  }, [sceneRef, on])
 }

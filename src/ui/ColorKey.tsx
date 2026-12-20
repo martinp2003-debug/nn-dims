@@ -1,17 +1,22 @@
 import { Popover } from '@base-ui/react/popover'
-import { Palette } from 'lucide-react'
+import { CircleHelp } from 'lucide-react'
 import { ROLES } from './palette'
 
 /** The colour code, on demand: the same in every view. */
-export function ColorKey() {
+export function ColorKey({ onOpenFormula, variant }: { onOpenFormula?: () => void; variant?: 'loss' | 'mechanism' }) {
   return (
     <Popover.Root>
-      <Popover.Trigger className="btn-ghost size-7" aria-label="What the colours mean" title="What the colours mean" data-testid="color-key-button">
-        <Palette className="size-4" />
+      <Popover.Trigger className="btn-ghost size-7" aria-label="View help" title="View help" data-testid="color-key-button">
+        <CircleHelp className="size-4" aria-hidden />
       </Popover.Trigger>
       <Popover.Portal>
         <Popover.Positioner sideOffset={6} align="start" className="z-50">
-          <Popover.Popup className="sketch-pop w-80 bg-popover p-3 text-popover-foreground outline-none" data-testid="color-key">
+          <Popover.Popup className="sketch-pop max-h-(--available-height) w-80 max-w-[calc(100vw-2rem)] overflow-y-auto bg-popover p-3 text-popover-foreground outline-none" data-testid="color-key">
+            {onOpenFormula && (
+              <Popover.Close className="btn mb-3" onClick={onOpenFormula}>
+                {variant === 'loss' ? 'Training loss' : 'Model formula'}
+              </Popover.Close>
+            )}
             <Popover.Title className="mb-2 font-hand text-[17px] leading-none">What the colours mean</Popover.Title>
             <ul className="space-y-1.5 text-[12px]">
               {Object.entries(ROLES).map(([role, { color, name }]) => (

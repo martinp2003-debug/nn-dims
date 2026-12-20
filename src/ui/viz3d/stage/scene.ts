@@ -28,6 +28,9 @@ export interface Solid {
 export interface StageItem {
   /** What picking returns. Items sharing a key are hovered and selected together. */
   key: string
+  /** Optional finer target for demo pulses, such as a Transformer branch. */
+  pulseKey?: string
+  pickable?: false
   solids: Solid[]
   label: HTMLElement | null
   /** Box the label hangs from. */

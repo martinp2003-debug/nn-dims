@@ -130,6 +130,7 @@ export class Stage {
     if (this.hoverKey && !items.some((it) => it.key === this.hoverKey)) this.hoverKey = null
     for (const it of items) {
       if (it.label) this.overlay.appendChild(it.label)
+      if (it.pickable === false) continue
       for (const s of it.solids) {
         const picks = it.fallbackPick ? this.fallbackMeshes : this.meshes
         picks.push(s.mesh)

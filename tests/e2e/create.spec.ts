@@ -17,7 +17,7 @@ test('create from nothing: the 3D network grows with every layer, without Calcul
   await expect(page.getByTestId('left-panel')).toBeVisible()
   await expect(page.getByTestId('model-title')).toHaveText('My model')
   await expect(rows(page)).toHaveCount(0)
-  await expect(page.getByTestId('key-idea')).toHaveCount(0)
+  await expect(page.getByTestId('model-formula')).toHaveCount(0)
   await page.getByTestId('tab-3d').click()
   const labels = page.locator('[data-testid^="label3d-"]')
   await expect(labels).toHaveCount(1) // the input alone
@@ -91,16 +91,15 @@ test('the loss compares the output with a target; its label and its link both ex
   await page.getByTestId('preset-yolov1').click()
   await page.getByTestId('tab-3d').click()
   const label = page.getByTestId('label3d-loss')
-  const details = page.getByTestId('key-idea-details')
+  const details = page.getByTestId('model-formula')
   await expect(label).toContainText('boxes + confidence + classes')
   await expect(page.getByTestId('label3d-target')).toContainText('the real boxes and classes')
   await expect(details).toBeHidden()
-  const back = page.getByTestId('loss-return')
-  await expect(back).toBeHidden()
-  await label.hover()
-  await expect(back).toBeVisible()
   await label.click()
   await expect(details).toBeVisible()
+
+  await page.keyboard.press('Escape')
+  await expect(details).toBeHidden()
 
   // Short network: the link is away from the edge, so right under its label.
   await page.getByTestId('home-link').click()

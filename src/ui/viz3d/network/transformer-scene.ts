@@ -54,6 +54,7 @@ export function buildTransformer(
     const detail = block === decoder && feedback.output === decoder ? 'next-token states' : undefined
     textLabel(label, `transformer3d-${id}-${name.toLowerCase()}`, count === undefined ? name : `${name} × ${count}`, theme, detail, block.shape)
     const item = boxItem(block, id, label)
+    item.pulseKey = `${id}:${name.toLowerCase()}`
     if (block === encoder) item.labelAbove = true
     item.solids.push(addSolid(group, [block.x, block.y, block.z], [block.w, block.h, block.d], color, t.stroke, id + name))
     items.push(item)
@@ -65,9 +66,11 @@ export function buildTransformer(
   const targetDetail = ghost.firstElementChild!
   ghost.title = 'The shifted tokens are embedded before the decoder. Gradients reach those continuous embeddings.'
   const target = boxItem(shiftedTarget, '', ghost)
+  target.pulseKey = `${id}:shifted-target`
+  target.pickable = false
   // The target tensor is prepared outside the layer, like the comparison tensor at Loss.
-  addSolid(group, [shiftedTarget.x, shiftedTarget.y, shiftedTarget.z], [shiftedTarget.w, shiftedTarget.h, shiftedTarget.d],
-    ROLES.tensor.color, t.stroke, id + 'target', { opacity: 0.3, dash: 0.12 })
+  target.solids.push(addSolid(group, [shiftedTarget.x, shiftedTarget.y, shiftedTarget.z], [shiftedTarget.w, shiftedTarget.h, shiftedTarget.d],
+    ROLES.tensor.color, t.stroke, id + 'target', { opacity: 0.3, dash: 0.12 }))
   items.push(target)
 
   const title = document.createElement('button')
@@ -83,14 +86,14 @@ export function buildTransformer(
   title.onpointerleave = title.onblur = () => on?.onHover(null)
   items.push({ key: id, label: title, solids: [], min: branch.title, max: branch.title, labelAbove: true, labelPriority: 2 })
 
-  const addArrowLabel = (suffix: string, text: string, point: V3, detail?: string, labelPriority?: number) => {
+  const addArrowLabel = (suffix: string, text: string, point: V3, detail?: string, labelPriority?: number, pulseKey?: string) => {
     const label = document.createElement('div')
     textLabel(label, `transformer3d-${id}-${suffix}`, text, theme, detail)
     Object.assign(label.style, { fontSize: '12px' })
-    items.push({ key: '', label, solids: [], min: point, max: point, labelPriority })
+    items.push({ key: '', label, solids: [], min: point, max: point, labelPriority, pulseKey })
     return label
   }
-  addArrowLabel('memory', 'memory', memory[1], '(cross-attention)', 1)
+  addArrowLabel('memory', 'memory', memory[1], '(cross-attention)', 1, `${id}:memory`)
   const memoryStroke = sketchCurve(memory, 'x', id + 'memory', 0.045)
   group.add(new THREE.LineSegments(lineGeometry(memoryStroke), new THREE.LineBasicMaterial({ color: t.accent })))
   group.add(new THREE.LineSegments(lineGeometry(sketchArrow(...targetInput, id + 'target input', 0.03)), new THREE.LineBasicMaterial({ color: t.stroke })))

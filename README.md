@@ -8,9 +8,9 @@ No backend, no external API, no account: everything runs in your browser.
 
 **[▶ Try it live](https://martinp2003-debug.github.io/nn-dims/)**
 
-![NN Dims demo: building a CNN from scratch, full-width Reference CNN with conv kernels and a Before → Operation → After demo with 3D backprop wave, unfolded Encoder–Decoder Transformer, perpendicular U-Net with translucent hover preview and Inside view, and ResNet KaTeX math](docs/media/demo.gif)
+![LeNet-5 demo in the 3D view. The active layer highlights during Forward, then blocks swell from the output to the first convolution during Backprop.](docs/media/forward-backprop.gif)
 
-<sub>Full-quality video: [docs/media/demo.mp4](docs/media/demo.mp4)</sub>
+<sub>Full walkthrough, including model building, Transformer and Inside views: [GIF](docs/media/demo.gif) · [MP4](docs/media/demo.mp4)</sub>
 
 ## Features
 
@@ -40,8 +40,8 @@ No backend, no external API, no account: everything runs in your browser.
 - Compact worked demos across all 21 presets: a foldable corner card shows **Before → Operation → After**
   using rich visuals (`overlay`, `compare`, `strip`, `latent`, `flow`), followed by a Loss stop and a
   3D pink backprop wave that elastically swells each block as gradients pass through.
-- Key idea of each model in one line, and its loss: the 3D view shows what the output is compared with
-  and how the error goes back, and one click explains the formula term by term.
+- The 3D view shows what the output is compared with. Click **Loss** for a term-by-term explanation,
+  or open **View help** for the colour legend and the preset’s formula.
 - One colour code in every view: the type of operation, the boxes you can open, and the block that makes
   a model special.
 - Weights vs biases, per-layer and cumulative trainable parameters, non-trainable buffers.
@@ -68,7 +68,7 @@ pnpm dev              # http://localhost:5173
 | `pnpm build` | Type-check and production build |
 | `pnpm vitest run` | Engine unit tests |
 | `pnpm playwright test` | End-to-end tests |
-| `node scripts/record-demo.mjs` | Record the walkthrough above again (needs ffmpeg and a running preview, see the file) |
+| `node scripts/record-demo.mjs` | Record the full walkthrough again (needs ffmpeg and a running preview, see the file) |
 | `python3 scripts/torch_ref.py` | Regenerate reference fixtures from real PyTorch modules |
 | `python3 scripts/torch_vision.py` | Regenerate vision fixtures with torch and torchvision |
 
